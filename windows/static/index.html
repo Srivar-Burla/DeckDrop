@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeckDrop</title>
+<link rel="stylesheet" href="/static/linework/tokens.css">
+<link rel="stylesheet" href="/static/linework/bundle.css">
+<script src="/static/linework/figure.js"></script>
+<style>
+  /* Layout for this tool only. Every value is a Linework token. */
+  body { margin: 0; }
+  .page { max-width: 720px; margin: 0 auto; padding: var(--space-8) var(--space-4) var(--space-7); }
+  @media (min-width: 720px) { .page { padding-left: var(--space-6); padding-right: var(--space-6); } }
+  .head { display: flex; align-items: center; gap: var(--space-6); margin-bottom: var(--space-6); }
+  .head-text { display: flex; flex-direction: column; gap: var(--space-2); flex: 1; min-width: 0; }
+  .hero-fig { width: 148px; flex: none; }
+  @media (max-width: 620px) { .hero-fig { display: none; } }
+  .drop-fig { display: block; width: 88px; margin-bottom: var(--space-2); }
+  /* Quiet UI motion with Linework's own keyframes and tokens. */
+  .pane:not([hidden]) { animation: lw-fade var(--dur-base) var(--ease-out) both, lw-rise var(--dur-base) var(--ease-out) both; }
+  .status:not([hidden]) > * { animation: lw-fade var(--dur-base) var(--ease-out) both, lw-settle var(--dur-slow) var(--ease-out) both; }
+  .status:not([hidden]) > :nth-child(2) { animation-delay: var(--stagger); }
+  .status:not([hidden]) > :nth-child(n+3) { animation-delay: calc(var(--stagger) * 2); }
+  @media (prefers-reduced-motion: reduce) {
+    .pane:not([hidden]), .status:not([hidden]) > * { animation: lw-fade var(--dur-fast) linear both; }
+  }
+  .lw-card-body { padding: var(--space-5); gap: var(--space-5); }
+  .pane[hidden] { display: none; }
+  textarea.code { min-height: 240px; font: 400 13px/20px var(--font-mono); }
+  .drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1);
+    min-height: 160px; padding: var(--space-5) var(--space-4); box-sizing: border-box; text-align: center;
+    border: var(--stroke-hair) dashed var(--line-control); border-radius: var(--radius-md);
+    background: var(--surface); color: var(--ink-muted); font: inherit; width: 100%; cursor: pointer;
+    transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease; }
+  .drop:hover, .drop.over { background: var(--surface-hover); border-color: var(--ink-muted); }
+  .drop:focus-visible { outline: var(--stroke-focus) solid var(--focus); outline-offset: 2px; }
+  .drop-title { color: var(--ink); font-weight: 500; }
+  .drop-meta { font-family: var(--font-mono); font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+  .drop .lw-ico { width: 20px; height: 20px; color: var(--ink-muted); margin-bottom: var(--space-1); }
+  .opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4);
+    padding-top: var(--space-5); border-top: var(--stroke-hair) solid var(--line); }
+  .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+  .status { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-md); color: var(--ink-muted); font-size: 13px; line-height: 18px; }
+  .status[hidden] { display: flex; visibility: hidden; }
+  .foot .lw-btn-primary { margin-left: auto; }
+  code { font-family: var(--font-mono); font-size: 12px; background: var(--surface-sunken); border-radius: var(--radius-xs); padding: 1px 4px; }
+  .fonts-note { margin-top: calc(var(--space-2) * -1); color: var(--ink-muted); font-size: 12px; line-height: 16px;
+    animation: lw-fade var(--dur-base) var(--ease-out) both; }
+  .build { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3);
+    min-height: 160px; padding: var(--space-4); box-sizing: border-box; border: var(--stroke-hair) solid var(--line);
+    border-radius: var(--radius-md); background: var(--surface);
+    animation: lw-fade var(--dur-base) var(--ease-out) both, lw-rise var(--dur-base) var(--ease-out) both; }
+  .build[hidden] { display: none; }
+  .build-fig { width: min(280px, 100%); }
+  .bar { width: 100%; max-width: 420px; height: 4px; border-radius: var(--radius-full); background: var(--surface-sunken); overflow: hidden; }
+  .bar span { display: block; height: 100%; width: 0; background: var(--ink); border-radius: inherit;
+    transition: width var(--dur-slow) var(--ease-out); }
+  .build-meta { width: 100%; max-width: 420px; display: flex; justify-content: space-between; gap: var(--space-3);
+    color: var(--ink-muted); font-size: 12px; line-height: 16px; }
+  .build-count { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) {
+    .build { animation: lw-fade var(--dur-fast) linear both; }
+    .bar span { transition: none; }
+  }
+  .switches { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); margin-top: calc(var(--space-2) * -1); }
+  .kept { color: var(--ink-muted); font-size: 12px; line-height: 16px; margin-top: calc(var(--space-2) * -1);
+    animation: lw-fade var(--dur-base) var(--ease-out) both; }
+  .pathrow { display: flex; gap: var(--space-2); }
+  .pathrow .lw-input { flex: 1; min-width: 0; }
+  .status .lw-btn-sm { margin-left: var(--space-1); }
+  .note { margin: var(--space-5) 0 0; color: var(--ink-muted); font-size: 12px; line-height: 16px; max-width: var(--prose-max); }
+</style>
+</head>
+<body>
+<header class="lw-topbar">
+  <span class="lw-brand">DeckDrop <span class="lw-brand-ver">v3.4</span></span>
+</header>
+
+<main class="page">
+  <div class="head lw-enter" data-lw-track>
+    <div class="head-text">
+      <h1 class="lw-display">HTML in, PowerPoint <em>out.</em></h1>
+      <p class="lw-lede">DeckDrop turns a web page into a PowerPoint deck. Give it HTML and each section becomes one slide that looks exactly like it does in Chrome. A page without sections is cut into slide-sized pieces.</p>
+    </div>
+    <div class="hero-fig" id="hero-fig"></div>
+  </div>
+
+  <section class="lw-card" aria-label="Convert">
+    <div class="lw-card-body">
+      <div class="lw-row" role="group" aria-label="Source">
+        <button class="lw-chip" data-tab="paste" aria-pressed="true">Paste HTML</button>
+        <button class="lw-chip" data-tab="file" aria-pressed="false">Upload file</button>
+        <button class="lw-chip" data-tab="path" aria-pressed="false">File path</button>
+      </div>
+
+      <div class="pane" id="pane-paste">
+        <label class="lw-field">
+          <span class="lw-field-label">HTML</span>
+          <textarea class="lw-input code" id="html" spellcheck="false" placeholder="<section>&#10;  <h1>My deck</h1>&#10;</section>"></textarea>
+        </label>
+      </div>
+
+      <div class="pane" id="pane-file" hidden>
+        <div class="lw-field">
+          <span class="lw-field-label" id="file-label">HTML file</span>
+          <button type="button" class="drop" id="drop" aria-describedby="file-hint">
+            <span class="drop-fig" id="drop-fig"></span>
+            <span class="drop-title" id="drop-title">Drop an .html file here</span>
+            <span class="drop-meta" id="drop-meta">or click to choose one</span>
+          </button>
+          <input type="file" id="file" accept=".html,.htm,text/html" hidden>
+          <span class="lw-field-hint" id="file-hint">Web images, fonts and stylesheets load as normal. If the HTML points to files beside it, like <code>img/logo.png</code>, use File path so they are found.</span>
+        </div>
+      </div>
+
+      <div class="pane" id="pane-path" hidden>
+        <div class="lw-field">
+          <label class="lw-field-label" for="path">Path to the HTML file</label>
+          <div class="pathrow">
+            <input class="lw-input" type="text" id="path" spellcheck="false" placeholder="D:\Decks\deck.html">
+            <button type="button" class="lw-btn lw-btn-secondary" id="browse">Browse…</button>
+          </div>
+          <span class="lw-field-hint">Read from this computer, so images, CSS and fonts in its folder load too.</span>
+        </div>
+      </div>
+
+      <div class="build" id="build" hidden>
+        <div class="build-fig" id="build-fig"></div>
+        <div class="bar" id="bar" role="progressbar" aria-label="Conversion progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="bar-fill"></span></div>
+        <div class="build-meta" aria-live="polite"><span id="build-text">Opening the page in Chrome…</span><span class="build-count" id="build-count"></span></div>
+      </div>
+
+      <div class="opts">
+        <label class="lw-field">
+          <span class="lw-field-label">Slides</span>
+          <select class="lw-input" id="mode">
+            <option value="editable">Editable text and shapes</option>
+            <option value="exact">Exact pictures</option>
+          </select>
+        </label>
+        <label class="lw-field">
+          <span class="lw-field-label">Slide size</span>
+          <select class="lw-input" id="size">
+            <option value="auto">Match the HTML</option>
+            <option value="16:9">16:9</option>
+            <option value="4:3">4:3</option>
+          </select>
+        </label>
+        <label class="lw-field">
+          <span class="lw-field-label">Sharpness</span>
+          <select class="lw-input" id="scale">
+            <option value="2">Standard</option>
+            <option value="3">High</option>
+          </select>
+        </label>
+        <label class="lw-field">
+          <span class="lw-field-label">File name</span>
+          <input class="lw-input" type="text" id="name" value="slides" spellcheck="false">
+        </label>
+      </div>
+
+      <div class="switches" role="group" aria-label="Keep from the deck">
+        <button type="button" role="switch" class="lw-switch" id="keep-trans" aria-checked="true">
+          <span class="lw-switch-track"><span class="lw-switch-thumb"></span></span><span>Slide transitions</span>
+        </button>
+        <button type="button" role="switch" class="lw-switch" id="keep-ind" aria-checked="true">
+          <span class="lw-switch-track"><span class="lw-switch-thumb"></span></span><span>Position dots, counter and progress bar</span>
+        </button>
+      </div>
+
+      <div class="foot">
+        <div class="status" id="status" role="status" aria-live="polite" hidden></div>
+        <button class="lw-btn lw-btn-primary" id="go">
+          <svg class="lw-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>
+          Convert and save
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <p class="note"><b>Editable</b> rebuilds each slide from text boxes and shapes you can change in PowerPoint; charts and images come in as pictures. Fonts that aren't on this computer are swapped for ones that are. <b>Exact pictures</b> match the page pixel for pixel, but their text can't be edited. Speaker notes come from <code>&lt;aside class="notes"&gt;</code>.</p>
+</main>
+
+<script>
+let tab = "paste", fileHtml = null;
+const $ = id => document.getElementById(id);
+
+function status(tone, word, msg) {
+  const el = $("status");
+  document.querySelectorAll(".fonts-note").forEach(n => n.remove());
+  if (!tone) { el.hidden = true; el.textContent = ""; return; }
+  el.hidden = false;
+  el.innerHTML = "";
+  if (tone === "plain") { const t = document.createElement("span"); t.textContent = msg; return el.append(t); }
+  const b = document.createElement("span");
+  b.className = "lw-badge lw-badge-" + tone;
+  b.innerHTML = '<span class="lw-badge-dot"></span>';
+  b.append(word);
+  const t = document.createElement("span");
+  t.textContent = msg || "";
+  el.append(b, t);
+}
+
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
+  tab = b.dataset.tab;
+  document.querySelectorAll("[data-tab]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  document.querySelectorAll(".pane").forEach(p => p.hidden = p.id !== "pane-" + tab);
+  status(null);
+});
+
+function takeFile(f) {
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    fileHtml = r.result;
+    $("drop-title").textContent = f.name;
+    $("drop-meta").textContent = (f.size / 1024).toFixed(1) + " KB · click to change";
+    $("name").value = f.name.replace(/\.html?$/i, "");
+    status(null);
+    tray.hold({ solid: 1, land: 1 });   // the dotted outline becomes a solid block that drops onto the tray
+  };
+  r.readAsText(f);
+}
+$("drop").onclick = () => $("file").click();
+$("file").onchange = e => takeFile(e.target.files[0]);
+// Line figures (Linework): a stack of slides in the header, a tray in the drop zone.
+const hero = LineworkFigure.mount($("hero-fig"), { name: "stack" });
+const tray = LineworkFigure.mount($("drop-fig"), { name: "tray", intensity: 0.55 });
+
+function showTab(name) {
+  const b = document.querySelector('[data-tab="' + name + '"]');
+  if (b && tab !== name) b.click();
+}
+
+// A file dragged anywhere over the window: open the Upload tab, and the tray's
+// outline drops in when it is over the drop zone.
+let dragDepth = 0;
+const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+document.addEventListener("dragenter", e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  if (dragDepth++ === 0) showTab("file");
+});
+document.addEventListener("dragover", e => {
+  e.preventDefault();
+  const over = $("drop").contains(e.target);
+  $("drop").classList.toggle("over", over);
+  if (over) tray.hold({ drop: 1 }); else tray.release();
+});
+document.addEventListener("dragleave", e => {
+  if (hasFiles(e) && --dragDepth <= 0) { dragDepth = 0; $("drop").classList.remove("over"); tray.release(); }
+});
+document.addEventListener("drop", e => {
+  e.preventDefault();
+  dragDepth = 0;
+  $("drop").classList.remove("over");
+  tray.release();
+  const f = e.dataTransfer && e.dataTransfer.files[0];
+  if (f) { showTab("file"); takeFile(f); }
+});
+
+// While converting: the source pane gives way to an assembly line (a block rides
+// in, the press comes down, a deck rides out) over a real progress bar that
+// Python moves slide by slide through deckProgress(done, total).
+const line = LineworkFigure.mount($("build-fig"), { name: "line", label: "Assembly line turning a block into a deck" });
+const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const build = {
+  raf: 0, t: 0, last: 0, pane: null,
+  start() {
+    if (!$("build").hidden) return;
+    this.pane = document.querySelector(".pane:not([hidden])");
+    if (this.pane) this.pane.hidden = true;
+    $("build").hidden = false;
+    this.bar(0.04, "Opening the page in Chrome…", "");
+    if (reduceMotion()) return line.set({ p: 0.66, phase: 0 });
+    this.t = 0; this.last = 0;
+    const loop = now => {
+      const dt = this.last ? Math.min(0.05, (now - this.last) / 1000) : 0; this.last = now;
+      this.t += dt;
+      line.set({ p: (this.t % 1.8) / 1.8, phase: (this.t * 5) % 11 });
+      this.raf = requestAnimationFrame(loop);
+    };
+    this.raf = requestAnimationFrame(loop);
+  },
+  bar(frac, text, count) {
+    const pct = Math.round(Math.max(0, Math.min(1, frac)) * 100);
+    $("bar-fill").style.width = pct + "%";
+    $("bar").setAttribute("aria-valuenow", String(pct));
+    $("build-text").textContent = text;
+    $("build-count").textContent = count;
+  },
+  stop() {
+    cancelAnimationFrame(this.raf); this.raf = 0;
+    if ($("build").hidden) return;
+    $("build").hidden = true;
+    if (this.pane) this.pane.hidden = false;
+  }
+};
+window.deckProgress = (done, total) => {
+  build.start();
+  if (!total) return build.bar(0.04, "Opening the page in Chrome…", "");
+  if (done >= total) return build.bar(1, "Saving the deck…", total + " of " + total);
+  build.bar(0.06 + 0.9 * done / total, "Building slides", done + " of " + total);
+};
+document.querySelectorAll(".lw-switch").forEach(s => s.onclick = () =>
+  s.setAttribute("aria-checked", String(s.getAttribute("aria-checked") !== "true")));
+$("path").addEventListener("input", () => {
+  const m = $("path").value.trim().match(/([^\/\\]+?)\.html?["']?$/i);
+  if (m) $("name").value = m[1];
+});
+
+// The page talks to Python in-process (pywebview), not over a local server.
+const api = () => window.pywebview && window.pywebview.api;
+const ready = new Promise(res => api() ? res() : window.addEventListener("pywebviewready", res, { once: true }));
+
+$("browse").onclick = async () => {
+  await ready;
+  const p = await api().browse();
+  if (!p) return;
+  $("path").value = p;
+  $("path").dispatchEvent(new Event("input"));
+  status(null);
+};
+
+$("go").onclick = async () => {
+  const body = { size: $("size").value, scale: +$("scale").value, name: $("name").value.trim(), editable: $("mode").value === "editable",
+                 transitions: $("keep-trans").getAttribute("aria-checked") === "true", indicators: $("keep-ind").getAttribute("aria-checked") === "true" };
+  if (tab === "paste") body.html = $("html").value;
+  if (tab === "file") body.html = fileHtml;
+  if (tab === "path") body.path = $("path").value.trim().replace(/^["']|["']$/g, "");
+  if (!body.html && !body.path) {
+    const msg = { paste: "Paste some HTML first.", file: "Choose an .html file first.", path: "Type or browse to an .html file, like D:\\Decks\\deck.html." }[tab];
+    return status("danger", "Nothing to convert", msg);
+  }
+  $("go").disabled = true;
+  status("plain", null, "Choose where to save the deck…");
+  try {
+    await ready;
+    const r = await api().convert(body);
+    build.stop();
+    if (r.cancelled) return status(null);
+    if (r.error) throw new Error(r.error);
+    status("success", "Done", r.count + (r.count === 1 ? " slide" : " slides") + " saved as " + r.file);
+    const open = document.createElement("button");
+    open.className = "lw-btn lw-btn-secondary lw-btn-sm";
+    open.textContent = "Open";
+    open.onclick = () => api().open_file(r.path);
+    const show = document.createElement("button");
+    show.className = "lw-btn lw-btn-ghost lw-btn-sm";
+    show.textContent = "Show in folder";
+    show.onclick = () => api().show_in_folder(r.path);
+    $("status").append(open, show);
+    const kept = [];
+    if (r.transition && r.transition !== "none") kept.push("Transition: " + r.transition);
+    if (r.indicators && r.indicators.length) kept.push("Kept on each slide: " + [...new Set(r.indicators)].map(k => ({ dots: "position dots", counter: "slide counter", progress: "progress bar" }[k] || k)).join(", "));
+    if (kept.length) {
+      const k = document.createElement("span");
+      k.className = "kept fonts-note";
+      k.textContent = kept.join(". ") + ".";
+      $("status").closest(".foot").after(k);
+    }
+    if (r.missing_fonts && r.missing_fonts.length) {
+      const f = document.createElement("span");
+      f.className = "fonts-note";
+      f.textContent = "Not on this computer, so swapped: " + r.missing_fonts.join(", ") + ". Install them and convert again to match.";
+      (document.querySelector(".kept") || $("status").closest(".foot")).after(f);
+    }
+  } catch (e) {
+    build.stop();
+    status("danger", "Failed", e.message);
+  } finally {
+    $("go").disabled = false;
+  }
+};
+</script>
+</body>
+</html>

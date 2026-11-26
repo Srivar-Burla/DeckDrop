@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;height:100%;background:#111;font-family:Segoe UI,Arial,sans-serif}
+.slide{position:absolute;inset:0;display:none;color:#eee;padding:80px;box-sizing:border-box;background:#1b1b1f}
+.slide.current{display:block;animation:enter .6s cubic-bezier(.2,.8,.2,1)}
+@keyframes enter{from{transform:translateX(120px);opacity:0}to{transform:none;opacity:1}}
+h1{font-size:64px;margin:0 0 20px}.tag{display:inline-block;border:1px solid #555;border-radius:999px;padding:4px 12px;color:#aaa}
+#count{position:fixed;right:24px;bottom:18px;color:#888;font:14px monospace}
+#bar{position:fixed;left:0;bottom:0;height:4px;background:#e63946;width:0}
+#help{position:fixed;left:24px;bottom:18px;color:#666;font-size:12px}
+</style></head><body>
+<div class="slide current"><h1>Keyframes deck</h1><span class="tag">Slides in from the right</span></div>
+<div class="slide"><h1>Second slide</h1><p>Counter and a progress bar, arrow keys only.</p></div>
+<div class="slide"><h1>Third slide</h1></div>
+<div id="count">1 / 3</div><div id="bar"></div><div id="help">Use arrow keys to move</div>
+<script>
+const s=[...document.querySelectorAll('.slide')];let i=0;
+function go(n){i=Math.max(0,Math.min(s.length-1,n));s.forEach((x,k)=>x.classList.toggle('current',k===i));
+document.getElementById('count').textContent=(i+1)+' / '+s.length;document.getElementById('bar').style.width=((i+1)/s.length*100)+'%';}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(i+1);if(e.key==='ArrowLeft')go(i-1);if(e.key==='Home')go(0);});go(0);
+</script></body></html>

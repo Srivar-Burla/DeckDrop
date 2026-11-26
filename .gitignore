@@ -1,0 +1,11 @@
+# Made on each computer by setup, never committed
+.venv/
+__pycache__/
+*.pyc
+*.exe
+*.log
+.deckdrop.lock
+DeckDrop.app/
+*.pptx
+.DS_Store
+Thumbs.db
