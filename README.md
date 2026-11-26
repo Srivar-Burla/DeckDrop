@@ -26,3 +26,7 @@ The Windows version has been tested on Windows 11. The Mac version is written to
 - `test-decks/`: two small decks used to check transition and indicator detection (a reveal.js deck, which loads reveal.js from a CDN, and a CSS keyframes deck).
 
 Command line, without the window: `python html2pptx.py deck.html -o deck.pptx [--editable] [--no-transitions] [--no-indicators]`.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
