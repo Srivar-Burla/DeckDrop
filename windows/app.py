@@ -25,7 +25,7 @@ import filescout_bridge as fsb   # File Scout instead of Finder on a Mac, when i
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TITLE = "DeckDrop"
-VERSION = "3.6"   # also in "Set up DeckDrop.command" (mac); see RELEASING.md
+VERSION = "3.7"   # also in "Set up DeckDrop.command" (mac); see RELEASING.md
 REPO = "Srivar-Burla/DeckDrop"
 LOG = os.path.join(HERE, "deckdrop.log")
 WIN = sys.platform == "win32"

@@ -45,3 +45,7 @@ These entries were reconstructed on 14 December 2026 from the Claude Code build 
 ## Entry 10: Does the Mac version jump desktops like SnapNote did? (27 November 2026, 09:47)
 
 **I asked whether DeckDrop's Mac version has SnapNote's bug where macOS switches desktops when the window opens.** The cause in SnapNote was switching from a menu bar app to a Dock app as the window opened. DeckDrop is a Dock app from launch and never switches, so that cause does not apply. Opening it from a full-screen app, or reopening it while its window is on another desktop, could look similar. Copying SnapNote's fix was turned down, because it would remove DeckDrop's Dock icon and Command-Tab entry, and the question of which case I had seen was left open.
+
+## Entry 11: About and how to use (15 December 2026)
+
+**I asked for a quick way to see what each app is, what it does and how to use it.** DeckDrop 3.7 has an **About** button in the top bar (also F1 or ?) that opens a Linework card: one line on what DeckDrop is, what it does, four steps from deck to .pptx, a few things worth knowing, the version, the license, a GitHub link and Check for updates. The card comes from `static/linework/about.js`, the same file in every app that has a web page, with each app passing its own words.
