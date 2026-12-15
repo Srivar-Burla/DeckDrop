@@ -225,7 +225,15 @@ function takeFile(f) {
   };
   r.readAsText(f);
 }
-$("drop").onclick = () => $("file").click();
+// On a Mac with File Scout, choosing a file happens there instead of in the system dialog.
+let useFileScout = false;   // set once the app's API is ready (below)
+$("drop").onclick = async () => {
+  if (!useFileScout) { $("file").click(); return; }
+  const r = await api().pick_upload();
+  if (r && r.unavailable) { useFileScout = false; $("file").click(); return; }
+  if (r && r.error) { status("danger", "Could not open", r.error); return; }
+  if (r && r.text != null) takeFile(new File([r.text], r.name, { type: "text/html" }));
+};
 $("file").onchange = e => takeFile(e.target.files[0]);
 // Line figures (Linework): a stack of slides in the header, a tray in the drop zone.
 const hero = LineworkFigure.mount($("hero-fig"), { name: "stack" });
@@ -316,6 +324,7 @@ $("path").addEventListener("input", () => {
 // The page talks to Python in-process (pywebview), not over a local server.
 const api = () => window.pywebview && window.pywebview.api;
 const ready = new Promise(res => api() ? res() : window.addEventListener("pywebviewready", res, { once: true }));
+ready.then(async () => { try { useFileScout = !!(await api().filescout()); } catch (e) {} });
 
 // In-app updates from GitHub Releases (static/linework/updates.js).
 ready.then(() => LwUpdates.init({

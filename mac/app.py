@@ -21,9 +21,11 @@ import sys
 import threading
 import traceback
 
+import filescout_bridge as fsb   # File Scout instead of Finder on a Mac, when installed
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 TITLE = "DeckDrop"
-VERSION = "3.5"   # also in "Set up DeckDrop.command" (mac); see RELEASING.md
+VERSION = "3.6"   # also in "Set up DeckDrop.command" (mac); see RELEASING.md
 REPO = "Srivar-Burla/DeckDrop"
 LOG = os.path.join(HERE, "deckdrop.log")
 WIN = sys.platform == "win32"
@@ -200,7 +202,27 @@ class Api:
             import webbrowser
             webbrowser.open(url)
 
+    def filescout(self):
+        """True when files are picked and shown in File Scout instead of Finder."""
+        return fsb.available()
+
+    def pick_upload(self):
+        """The Upload tab's "click to choose" through File Scout: the file's name and text."""
+        r = fsb.pick("file", app="DeckDrop", types=["html", "htm"])
+        if r is fsb.UNAVAILABLE:
+            return {"unavailable": True}
+        if not r:
+            return {"cancelled": True}
+        try:
+            with open(r[0], encoding="utf-8", errors="replace") as f:
+                return {"name": os.path.basename(r[0]), "text": f.read()}
+        except OSError as e:
+            return {"error": f"Could not read {os.path.basename(r[0])}: {e}"}
+
     def browse(self):
+        r = fsb.pick("file", app="DeckDrop", types=["html", "htm"])
+        if r is not fsb.UNAVAILABLE:
+            return r[0] if r else None
         return _first(_window.create_file_dialog(
             webview.FileDialog.OPEN, file_types=("HTML files (*.html;*.htm)", "All files (*.*)")))
 
@@ -231,9 +253,13 @@ class Api:
         name = re.sub(r'[<>:"/\\|?*]+', "", (req.get("name") or "").strip()) or "slides"
         folder = os.path.dirname(path) if path else os.path.join(os.path.expanduser("~"), "Documents")
 
-        target = _first(_window.create_file_dialog(
-            webview.FileDialog.SAVE, directory=folder, save_filename=name + ".pptx",
-            file_types=("PowerPoint (*.pptx)",)))
+        target = fsb.pick("save", app="DeckDrop", title="Save the PowerPoint", start=folder, name=name + ".pptx")
+        if target is fsb.UNAVAILABLE:
+            target = _first(_window.create_file_dialog(
+                webview.FileDialog.SAVE, directory=folder, save_filename=name + ".pptx",
+                file_types=("PowerPoint (*.pptx)",)))
+        else:
+            target = target[0] if target else None
         if not target:
             return {"cancelled": True}
         if not target.lower().endswith(".pptx"):
@@ -261,6 +287,8 @@ class Api:
 
     def show_in_folder(self, path):
         if path and os.path.isfile(path):
+            if fsb.reveal(path):
+                return
             if WIN:
                 subprocess.Popen(["explorer", "/select,", os.path.normpath(path)])
             elif MAC:
