@@ -59,8 +59,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundleName</key><string>DeckDrop</string>
   <key>CFBundleDisplayName</key><string>DeckDrop</string>
   <key>CFBundleIdentifier</key><string>local.linework.deckdrop</string>
-  <key>CFBundleVersion</key><string>3.5</string>
-  <key>CFBundleShortVersionString</key><string>3.5</string>
+  <key>CFBundleVersion</key><string>3.6</string>
+  <key>CFBundleShortVersionString</key><string>3.6</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleExecutable</key><string>DeckDrop</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
