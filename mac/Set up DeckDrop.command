@@ -6,11 +6,13 @@
 #  2. Makes DeckDrop.app in this folder. Double-click it to start.
 #  NOTE: written on Windows and NOT yet tested on a Mac. If a step
 #  fails, follow the manual steps in README.md instead.
+#  DECKDROP_UNATTENDED=1 (set when DeckDrop updates itself) skips the prompts.
 # ---------------------------------------------------------------
 cd "$(dirname "$0")" || exit 1
 DIR="$(pwd)"
 
-fail() { echo; echo "[!] $1"; echo "    See README.md for the manual steps."; read -n 1 -s -r -p "Press any key to close."; exit 1; }
+pause() { [ -n "$DECKDROP_UNATTENDED" ] || read -n 1 -s -r -p "$1"; }
+fail() { echo; echo "[!] $1"; echo "    See README.md for the manual steps."; pause "Press any key to close."; exit 1; }
 
 echo
 echo "=== DeckDrop setup ==="
@@ -57,8 +59,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundleName</key><string>DeckDrop</string>
   <key>CFBundleDisplayName</key><string>DeckDrop</string>
   <key>CFBundleIdentifier</key><string>local.linework.deckdrop</string>
-  <key>CFBundleVersion</key><string>3.1</string>
-  <key>CFBundleShortVersionString</key><string>3.1</string>
+  <key>CFBundleVersion</key><string>3.5</string>
+  <key>CFBundleShortVersionString</key><string>3.5</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleExecutable</key><string>DeckDrop</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
@@ -86,5 +88,5 @@ echo
 echo "Setup finished. Double-click DeckDrop.app to start the app."
 echo "To keep it handy, drag DeckDrop.app to the Dock (leave it in this folder)."
 echo
-read -n 1 -s -r -p "Press any key to close."
+pause "Press any key to close."
 echo

@@ -8,6 +8,7 @@ REM     inside Windows (.NET Framework 4).
 REM  NOTE: this script is a best guess. It was tested on one PC
 REM  (Windows 11, Python 3.14, Chrome installed). If a step fails,
 REM  follow the manual steps in README.md instead.
+REM  DECKDROP_UNATTENDED=1 (set when DeckDrop updates itself) skips the pauses.
 REM ---------------------------------------------------------------
 setlocal
 cd /d "%~dp0"
@@ -71,11 +72,11 @@ echo Building "DeckDrop.exe" ...
 echo.
 echo Setup finished. Double-click "DeckDrop.exe" to start the app.
 echo.
-if not defined FROMAPP pause
+if not defined FROMAPP if not defined DECKDROP_UNATTENDED pause
 exit /b 0
 
 :fail
 echo.
 echo [!] Setup failed. See the message above, or follow README.md by hand.
-pause
+if not defined DECKDROP_UNATTENDED pause
 exit /b 1
