@@ -23,6 +23,8 @@ import traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TITLE = "DeckDrop"
+VERSION = "3.5"   # also in "Set up DeckDrop.command" (mac); see RELEASING.md
+REPO = "Srivar-Burla/DeckDrop"
 LOG = os.path.join(HERE, "deckdrop.log")
 WIN = sys.platform == "win32"
 MAC = sys.platform == "darwin"
@@ -80,6 +82,7 @@ def _single_instance():
 try:
     import webview
     from html2pptx import convert
+    import updater
 except Exception:
     traceback.print_exc()
     setup = "setup.bat" if WIN else '"Set up DeckDrop.command"'
@@ -103,8 +106,9 @@ def _page():
 
     html = re.sub(r'<link rel="stylesheet" href="([^"]+)">',
                   lambda m: "<style>\n" + read(m.group(1)) + "\n</style>", html)
-    return re.sub(r'<script src="([^"]+)"></script>',
+    html = re.sub(r'<script src="([^"]+)"></script>',
                   lambda m: "<script>\n" + read(m.group(1)) + "\n</script>", html)
+    return html.replace("{{VERSION}}", VERSION)
 
 
 def _dark_mode():
@@ -136,8 +140,65 @@ def _first(result):
     return result if isinstance(result, str) else result[0]
 
 
+def _update_plan(top):
+    """How a downloaded release replaces this copy of DeckDrop (see updater.py)."""
+    if WIN:
+        new = top / "windows"
+        return updater.Plan(
+            items=[p.name for p in new.iterdir()] + ["DeckDrop.exe"] if new.is_dir() else ["DeckDrop.exe"],
+            install=['robocopy "%NEW%\\windows" "%ROOT%" /E /NFL /NDL /NJH /NJS /NP',
+                     "if errorlevel 8 goto restore",
+                     'call "%APP%setup.bat"',
+                     "if errorlevel 1 goto restore"],
+            check="DeckDrop.exe", start='start "" "%APP%DeckDrop.exe"',
+            unattended="DECKDROP_UNATTENDED", marker="windows/setup.bat")
+    new = top / "mac"
+    return updater.Plan(
+        items=([p.name for p in new.iterdir()] if new.is_dir() else []) + ["DeckDrop.app"],
+        install=['cp -Rp "$NEW/mac/." "$DIR/" || restore',
+                 'chmod +x "$DIR/Set up DeckDrop.command"',
+                 '/bin/bash "$DIR/Set up DeckDrop.command" </dev/null || restore'],
+        check="DeckDrop.app/Contents/MacOS/DeckDrop", start='open "$DIR/DeckDrop.app"',
+        unattended="DECKDROP_UNATTENDED", marker="mac/Set up DeckDrop.command")
+
+
+def _can_update():
+    setup = "setup.bat" if WIN else "Set up DeckDrop.command"
+    if not os.path.isfile(os.path.join(HERE, setup)):
+        return f"DeckDrop can only update itself from its own folder (the one with {setup}). Update by hand this time."
+    if not (WIN or MAC):
+        return "Updates work on Windows and macOS only."
+    return None
+
+
+UPDATES = updater.Updater(TITLE, REPO, VERSION, HERE, _update_plan, _can_update)
+
+
 class Api:
     """Called from the page as window.pywebview.api.<name>(...)."""
+
+    # In-app updates (updater.py does the work; static/linework/updates.js shows it).
+    def update_state(self, _=None):
+        return UPDATES.state()
+
+    def update_check(self, _=None):
+        return UPDATES.check()
+
+    def update_set_auto(self, on):
+        return UPDATES.set_auto(bool(on))
+
+    def update_install(self, _=None):
+        if _busy.locked():
+            return {"error": "Wait for the conversion to finish, then update."}
+        res = UPDATES.install()
+        if res.get("ok"):
+            updater.quit_soon(_window.destroy)
+        return res
+
+    def update_open_page(self, url):
+        if isinstance(url, str) and url.startswith("https://github.com/"):
+            import webbrowser
+            webbrowser.open(url)
 
     def browse(self):
         return _first(_window.create_file_dialog(

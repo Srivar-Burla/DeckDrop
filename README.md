@@ -25,6 +25,10 @@ The Windows version has been tested on Windows 11. The Mac version is written to
 - `windows/` and `mac/`: the same app (`app.py`, `html2pptx.py`, `editable.py`, `static/`) with each system's setup and launcher.
 - `test-decks/`: two small decks used to check transition and indicator detection (a reveal.js deck, which loads reveal.js from a CDN, and a CSS keyframes deck).
 
+## Updates
+
+DeckDrop updates itself from this repository's GitHub Releases. It looks shortly after it opens and then every few hours, tells you when a new version is out, and **Update now** installs it and reopens DeckDrop. Turn the automatic check off, or check right away, under **Updates** in the top bar. Publishing a release is described in [RELEASING.md](RELEASING.md).
+
 Command line, without the window: `python html2pptx.py deck.html -o deck.pptx [--editable] [--no-transitions] [--no-indicators]`.
 
 ## Licence

@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="/static/linework/tokens.css">
 <link rel="stylesheet" href="/static/linework/bundle.css">
 <script src="/static/linework/figure.js"></script>
+<script src="/static/linework/updates.js"></script>
 <style>
   /* Layout for this tool only. Every value is a Linework token. */
   body { margin: 0; }
@@ -74,10 +75,12 @@
 </head>
 <body>
 <header class="lw-topbar">
-  <span class="lw-brand">DeckDrop <span class="lw-brand-ver">v3.4</span></span>
+  <span class="lw-brand">DeckDrop <span class="lw-brand-ver">v{{VERSION}}</span></span>
+  <span id="updates-slot"></span>
 </header>
 
 <main class="page">
+  <div id="updates-banner"></div>
   <div class="head lw-enter" data-lw-track>
     <div class="head-text">
       <h1 class="lw-display">HTML in, PowerPoint <em>out.</em></h1>
@@ -313,6 +316,13 @@ $("path").addEventListener("input", () => {
 // The page talks to Python in-process (pywebview), not over a local server.
 const api = () => window.pywebview && window.pywebview.api;
 const ready = new Promise(res => api() ? res() : window.addEventListener("pywebviewready", res, { once: true }));
+
+// In-app updates from GitHub Releases (static/linework/updates.js).
+ready.then(() => LwUpdates.init({
+  call: (name, arg) => api()["update_" + name](arg),
+  slot: $("updates-slot"),
+  banner: $("updates-banner"),
+}));
 
 $("browse").onclick = async () => {
   await ready;
