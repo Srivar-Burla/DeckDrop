@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="/static/linework/bundle.css">
 <script src="/static/linework/figure.js"></script>
 <script src="/static/linework/updates.js"></script>
+<script src="/static/linework/about.js"></script>
 <style>
   /* Layout for this tool only. Every value is a Linework token. */
   body { margin: 0; }
@@ -70,13 +71,14 @@
   .pathrow { display: flex; gap: var(--space-2); }
   .pathrow .lw-input { flex: 1; min-width: 0; }
   .status .lw-btn-sm { margin-left: var(--space-1); }
+  .bar-end { display: flex; align-items: center; gap: var(--space-1); }
   .note { margin: var(--space-5) 0 0; color: var(--ink-muted); font-size: 12px; line-height: 16px; max-width: var(--prose-max); }
 </style>
 </head>
 <body>
 <header class="lw-topbar">
   <span class="lw-brand">DeckDrop <span class="lw-brand-ver">v{{VERSION}}</span></span>
-  <span id="updates-slot"></span>
+  <span class="bar-end"><span id="about-slot"></span><span id="updates-slot"></span></span>
 </header>
 
 <main class="page">
@@ -332,6 +334,35 @@ ready.then(() => LwUpdates.init({
   slot: $("updates-slot"),
   banner: $("updates-banner"),
 }));
+
+// "About & how to use" (static/linework/about.js): the About button, F1 or "?".
+LwAbout.init({
+  slot: $("about-slot"),
+  name: "DeckDrop",
+  version: () => (document.querySelector(".lw-brand-ver").textContent || "").trim(),
+  tagline: "Turns an HTML slide deck into a PowerPoint that looks the *same*.",
+  what: [
+    "Opens your HTML page in Chrome and makes one slide from each <section> (or .slide). A page without sections is cut into slide-sized pieces.",
+    "Editable mode rebuilds each slide from real PowerPoint text boxes and shapes, so you can still change the words. Exact mode makes pixel-perfect pictures.",
+    "Carries over slide transitions, speaker notes from <aside class=\"notes\">, and position dots or counters.",
+    "Runs on this computer. Your deck is never uploaded anywhere.",
+  ],
+  steps: [
+    ["Give it your deck", "Paste the HTML, drop an .html file, or use File path when the page loads images or CSS from its own folder."],
+    ["Pick how slides are built", "Editable text and shapes (the default) or Exact pictures. Choose a slide size, or keep Match the HTML."],
+    ["Choose what to keep", "Leave Slide transitions and Position dots on to keep the deck feel, or turn them off for plain slides."],
+    ["Convert and save", "Pick where the .pptx goes. The bar counts real slides as they are made, then the deck is ready to open in PowerPoint."],
+  ],
+  tips: [
+    "Fonts that aren't installed on this computer are swapped for ones that are. Install the deck's fonts first for the closest match.",
+    "Charts and images come in as pictures in Editable mode, sharp at the High setting.",
+    "There is also a command line: python html2pptx.py deck.html --editable.",
+  ],
+  repo: "Srivar-Burla/DeckDrop",
+  license: "MIT",
+  openLink: url => ready.then(() => api().update_open_page(url)),
+  updates: () => LwUpdates.open(),
+});
 
 $("browse").onclick = async () => {
   await ready;
